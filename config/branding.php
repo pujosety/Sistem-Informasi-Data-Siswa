@@ -53,7 +53,7 @@ return [
         'full_name' => 'SIMS',
         'expansion' => 'Sistem Informasi Manajemen Sekolah',
 
-        'positioning' => 'Modern Education Management Platform',
+        'positioning' => 'Education Management Platform',
 
         // Optional emotional line. Deliberately short and uppercase: it sits
         // under the wordmark on the login screen and in the sidebar footer, and
