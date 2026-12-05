@@ -49,9 +49,9 @@ return [
     */
 
     'platform' => [
-        'name' => 'LYFLA',
-        'full_name' => 'LYFLA',
-        'expansion' => 'Learning & Your Future, Linked Anywhere',
+        'name' => 'SIMS',
+        'full_name' => 'SIMS',
+        'expansion' => 'Sistem Informasi Manajemen Sekolah',
 
         'positioning' => 'Modern Education Management Platform',
 
