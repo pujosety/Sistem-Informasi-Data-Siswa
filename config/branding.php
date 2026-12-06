@@ -49,9 +49,9 @@ return [
     */
 
     'platform' => [
-        'name' => 'LYFLA',
-        'full_name' => 'LYFLA',
-        'expansion' => 'Learning & Your Future, Linked Anywhere',
+        'name' => 'SIMS',
+        'full_name' => 'SIMS',
+        'expansion' => 'Sistem Informasi Manajemen Sekolah',
 
         'positioning' => 'Modern Education Management Platform',
 
@@ -180,9 +180,9 @@ return [
     */
 
     'document' => [
-        'produced_by' => 'LYFLA — Learning & Your Future, Linked Anywhere',
-        'footer' => 'LYFLA • Modern Education Management Platform',
-        'confidentiality' => 'Dokumen ini dihasilkan oleh LYFLA dan bersifat resmi.',
+        'produced_by' => 'SIMS — Sistem Informasi Manajemen Sekolah',
+        'footer' => 'SIMS • Modern Education Management Platform',
+        'confidentiality' => 'Dokumen ini dihasilkan oleh SIMS dan bersifat resmi.',
     ],
 
     /*
