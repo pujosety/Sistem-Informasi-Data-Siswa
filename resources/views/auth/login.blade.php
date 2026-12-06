@@ -3,7 +3,7 @@
 @section('title', 'Masuk')
 
 @section('auth-eyebrow')
-    <span class="auth-eyebrow">Portal LYFLA</span>
+    <span class="auth-eyebrow">Portal SIMS</span>
 @endsection
 
 @section('auth-visual-title')
