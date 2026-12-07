@@ -26,5 +26,5 @@ laravel_serve(
     config,
     build,
     name = "Lyfla",
-    build_post = [run("rm -rf node_modules", group = "prune")],
+    build_post = [run("rm -rf node_modules .git docs", group = "prune")],
 )
