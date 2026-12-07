@@ -23,7 +23,7 @@ class DocumentUploadRequest extends FormRequest
                 'required',
                 'file',
                 'mimes:'.$mimes,
-                'max:'.max(1, intdiv($maxKb, 1024)),
+                'max:'.max(1, (int) $maxKb),
             ],
         ];
     }

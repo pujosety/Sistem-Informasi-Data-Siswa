@@ -63,7 +63,9 @@ class CompletenessService
 
         $uploaded = DocumentType::where('is_active', true)
             ->where('is_required', true)
-            ->whereHas('documents', fn ($q) => $q->where('registration_id', $registration->id))
+            ->whereHas('documents', fn ($q) => $q
+                ->where('registration_id', $registration->id)
+                ->where('status', '!=', 'missing'))
             ->count();
 
         return (int) round($uploaded / $types * 100);

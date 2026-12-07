@@ -192,10 +192,7 @@ class StudentPortalController extends BaseController
             return 'pendidikan';
         }
 
-        $required = DocumentType::where('is_active', true)->where('is_required', true)->count();
-        $uploaded = $registration->documents()->where('status', '!=', 'missing')->count();
-
-        if ($uploaded < $required) {
+        if ($this->missingRequiredDocumentsCount($registration) > 0) {
             return 'dokumen';
         }
 
@@ -392,17 +389,14 @@ class StudentPortalController extends BaseController
 
         $this->completeness->refresh($registration);
 
-        $requiredTypes = DocumentType::where('is_active', true)->where('is_required', true)->count();
-        $uploaded = $registration->documents()->where('status', '!=', 'missing')->count();
+        $remaining = $this->missingRequiredDocumentsCount($registration);
         $parentsOk = $student->parents()->whereIn('relation', ['father', 'mother'])->count() === 2;
 
         if (! $parentsOk) {
             return $this->backWith('Lengkapi data ayah dan ibu terlebih dahulu.', 'error');
         }
 
-        if ($uploaded < $requiredTypes) {
-            $remaining = $requiredTypes - $uploaded;
-
+        if ($remaining > 0) {
             return $this->backWith("Masih ada $remaining berkas wajib yang belum diunggah.", 'error');
         }
 
@@ -418,6 +412,24 @@ class StudentPortalController extends BaseController
 
         return redirect()->route('siswa.dashboard')
             ->with('success', 'Pendaftaran berhasil dikirim. Silakan tunggu verifikasi admin.');
+    }
+
+    private function missingRequiredDocumentsCount(Registration $registration): int
+    {
+        $requiredTypeIds = DocumentType::where('is_active', true)
+            ->where('is_required', true)
+            ->pluck('id');
+
+        if ($requiredTypeIds->isEmpty()) {
+            return 0;
+        }
+
+        $uploaded = $registration->documents()
+            ->whereIn('document_type_id', $requiredTypeIds)
+            ->where('status', '!=', 'missing')
+            ->count();
+
+        return max(0, $requiredTypeIds->count() - $uploaded);
     }
 
     private function religions(): array

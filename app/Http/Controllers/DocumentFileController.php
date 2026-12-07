@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Document;
 use App\Models\Student;
 use App\Services\AuditService;
+use App\Services\PublicStorageService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,8 +18,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DocumentFileController extends BaseController
 {
-    public function __construct(AuditService $audit, \App\Services\CompletenessService $completeness)
-    {
+    public function __construct(
+        AuditService $audit,
+        \App\Services\CompletenessService $completeness,
+        private readonly PublicStorageService $publicStorage,
+    ) {
         parent::__construct($audit, $completeness);
     }
 
@@ -32,7 +36,7 @@ class DocumentFileController extends BaseController
         // may be local or S3 depending on the host, and only the former has a
         // local path to test — a path-based check silently reports "missing"
         // for every real object on a bucket.
-        abort_unless($disk->exists($document->path), 404, 'Berkas tidak ditemukan di penyimpanan.');
+        abort_unless($this->publicStorage->exists((string) $document->path, $disk), 404, 'Berkas tidak ditemukan di penyimpanan.');
 
         // Only images and PDFs are ever accepted on upload, but re-check before
         // streaming so a mis-stored file can never be served as something else.
@@ -41,7 +45,12 @@ class DocumentFileController extends BaseController
 
         $this->audit->log('document.viewed', $document, 'Menampilkan berkas '.$document->documentType?->name);
 
-        $stream = $disk->readStream($document->path);
+        try {
+            $stream = $this->publicStorage->readStream((string) $document->path, $disk);
+        } catch (\Throwable $e) {
+            report($e);
+            $stream = false;
+        }
 
         if ($stream === false) {
             abort(404, 'Berkas tidak ditemukan di penyimpanan.');

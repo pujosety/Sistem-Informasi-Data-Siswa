@@ -70,70 +70,71 @@
             @endif
 
             @if ($editable)
-                <form method="POST" action="{{ route('siswa.documents.upload', $type) }}" enctype="multipart/form-data"
-                      class="mt-auto"
-                      x-data="{
-                          file: null, name: '', dragging: false, busy: false, confirmDelete: false,
-                          pick(e) { this.file = e.target.files[0] || null; this.name = this.file ? this.file.name : ''; }
-                      }"
-                      @submit="busy = true">
+                <div class="mt-auto" x-data="{ confirmDelete: false }">
+                    <form method="POST" action="{{ route('siswa.documents.upload', $type) }}" enctype="multipart/form-data"
+                          x-data="{
+                              file: null, name: '', dragging: false, busy: false,
+                              pick(e) { this.file = e.target.files[0] || null; this.name = this.file ? this.file.name : ''; }
+                          }"
+                          @submit="busy = true">
 
-                    @csrf
+                        @csrf
 
-                    <label class="block border-2 border-dashed rounded-[var(--radius-md)] p-4 text-center cursor-pointer transition-colors"
-                        :class="dragging ? 'border-brand-500 bg-brand-50' : 'border-[var(--app-border-strong)] hover:border-brand-400 hover:bg-[var(--app-primary-soft)]'"
-                        @dragover.prevent="dragging = true"
-                        @dragleave.prevent="dragging = false"
-                        @drop.prevent="dragging = false; $refs.input.files = $event.dataTransfer.files; pick($event)">
+                        <label class="block border-2 border-dashed rounded-[var(--radius-md)] p-4 text-center cursor-pointer transition-colors"
+                            :class="dragging ? 'border-brand-500 bg-brand-50' : 'border-[var(--app-border-strong)] hover:border-brand-400 hover:bg-[var(--app-primary-soft)]'"
+                            @dragover.prevent="dragging = true"
+                            @dragleave.prevent="dragging = false"
+                            @drop.prevent="dragging = false; $refs.input.files = $event.dataTransfer.files; pick($event)">
 
-                        <input x-ref="input" type="file" name="file" required
-                               accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="sr-only"
-                               @change="pick($event)">
+                            <input x-ref="input" type="file" name="file" required
+                                   accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                   class="sr-only"
+                                   @change="pick($event)">
 
-                        <x-icon name="upload" class="w-6 h-6 mx-auto text-[var(--app-text-subtle)] mb-1.5" />
-                        <p class="text-small font-medium text-[var(--app-text)]">
-                            <span x-text="name || '{{ $doc && $doc->status !== 'missing' ? 'Ganti berkas' : 'Pilih berkas' }}'">Pilih berkas</span>
-                        </p>
-                        <p class="text-caption text-[var(--app-text-subtle)] mt-0.5">
-                            JPG, PNG, atau PDF · maks {{ number_format($type->max_size_kb) }} KB
-                        </p>
-                    </label>
+                            <x-icon name="upload" class="w-6 h-6 mx-auto text-[var(--app-text-subtle)] mb-1.5" />
+                            <p class="text-small font-medium text-[var(--app-text)]">
+                                <span x-text="name || '{{ $doc && $doc->status !== 'missing' ? 'Ganti berkas' : 'Pilih berkas' }}'">Pilih berkas</span>
+                            </p>
+                            <p class="text-caption text-[var(--app-text-subtle)] mt-0.5">
+                                JPG, PNG, atau PDF · maks {{ number_format($type->max_size_kb) }} KB
+                            </p>
+                        </label>
 
-                    <div class="mt-2.5 flex gap-2">
-                        <button type="submit" class="btn btn-primary flex-1 justify-center" :disabled="busy">
-                            <x-icon name="upload" class="w-4 h-4" />
-                            <span x-text="busy ? 'Mengunggah…' : '{{ $doc && $doc->status !== 'missing' ? 'Ganti' : 'Unggah' }}'">Unggah</span>
-                        </button>
-
-                        @if ($doc && $doc->status !== 'missing')
-                            <button type="button" class="btn btn-secondary shrink-0"
-                                    @click="confirmDelete = !confirmDelete"
-                                    :aria-expanded="confirmDelete ? 'true' : 'false'"
-                                    aria-label="Hapus {{ $type->label }}">
-                                <x-icon name="trash" class="w-4 h-4" />
+                        <div class="mt-2.5 flex gap-2">
+                            <button type="submit" class="btn btn-primary flex-1 justify-center" :disabled="busy">
+                                <x-icon name="upload" class="w-4 h-4" />
+                                <span x-text="busy ? 'Mengunggah…' : '{{ $doc && $doc->status !== 'missing' ? 'Ganti' : 'Unggah' }}'">Unggah</span>
                             </button>
-                        @endif
-                    </div>
-                </form>
 
-                @if ($doc && $doc->status !== 'missing')
-                    {{-- Two-step confirm, inline: no native confirm() dialog. --}}
-                    <div x-show="confirmDelete" x-cloak x-transition class="mt-2.5 rounded-[var(--radius-md)] border border-[var(--app-danger)]/30 bg-[var(--app-danger-soft)] px-3 py-2.5">
-                        <p class="text-caption text-[var(--app-danger)] mb-2">
-                            Hapus <strong>{{ $type->label }}</strong>? Anda harus mengunggah ulang.
-                        </p>
-                        <div class="flex gap-2">
-                            <form method="POST" action="{{ route('siswa.documents.delete', $type) }}" class="flex-1">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm w-full justify-center">Ya, hapus</button>
-                            </form>
-                            <button type="button" class="btn btn-secondary btn-sm flex-1 justify-center"
-                                    @click="confirmDelete = false">Batal</button>
+                            @if ($doc && $doc->status !== 'missing')
+                                <button type="button" class="btn btn-secondary shrink-0"
+                                        @click="confirmDelete = !confirmDelete"
+                                        :aria-expanded="confirmDelete ? 'true' : 'false'"
+                                        aria-label="Hapus {{ $type->label }}">
+                                    <x-icon name="trash" class="w-4 h-4" />
+                                </button>
+                            @endif
                         </div>
-                    </div>
-                @endif
+                    </form>
+
+                    @if ($doc && $doc->status !== 'missing')
+                        {{-- Two-step confirm, inline: no native confirm() dialog. --}}
+                        <div x-show="confirmDelete" x-cloak x-transition class="mt-2.5 rounded-[var(--radius-md)] border border-[var(--app-danger)]/30 bg-[var(--app-danger-soft)] px-3 py-2.5">
+                            <p class="text-caption text-[var(--app-danger)] mb-2">
+                                Hapus <strong>{{ $type->label }}</strong>? Anda harus mengunggah ulang.
+                            </p>
+                            <div class="flex gap-2">
+                                <form method="POST" action="{{ route('siswa.documents.delete', $type) }}" class="flex-1">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm w-full justify-center">Ya, hapus</button>
+                                </form>
+                                <button type="button" class="btn btn-secondary btn-sm flex-1 justify-center"
+                                        @click="confirmDelete = false">Batal</button>
+                            </div>
+                        </div>
+                    @endif
+                </div>
             @else
                 <p class="text-caption text-[var(--app-text-subtle)] mt-auto">
                     Berkas tidak dapat diubah selama verifikasi berlangsung.

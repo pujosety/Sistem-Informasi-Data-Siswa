@@ -186,6 +186,71 @@ class BrokenFormsTest extends TestCase
     }
 
     /** @test */
+    public function a_realistic_document_within_max_size_kb_is_accepted_and_oversized_is_rejected(): void
+    {
+        $user = $this->userWithPassword('siswa', 'ukuran@siswa.test');
+        $student = $this->studentFor($user);
+
+        $type = DocumentType::create([
+            'name' => 'Kartu Keluarga',
+            'label' => 'Kartu Keluarga',
+            'slug' => 'kk-ukuran',
+            'max_size_kb' => 2048,
+            'is_required' => true,
+        ]);
+
+        // 500 KB is well within 2048 KB; previously rejected because intdiv(2048, 1024) produced max:2 (2 KB).
+        $this->actingAs($user)
+            ->from(route('siswa.documents'))
+            ->post(route('siswa.documents.upload', $type->id), [
+                'file' => UploadedFile::fake()->create('kk.pdf', 500, 'application/pdf'),
+            ])
+            ->assertRedirect(route('siswa.documents'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('pending', $student->registration->documents()->where('document_type_id', $type->id)->value('status'));
+
+        // Over 2048 KB must still be rejected.
+        $this->actingAs($user)
+            ->from(route('siswa.documents'))
+            ->post(route('siswa.documents.upload', $type->id), [
+                'file' => UploadedFile::fake()->create('kk-besar.pdf', 2500, 'application/pdf'),
+            ])
+            ->assertRedirect(route('siswa.documents'))
+            ->assertSessionHasErrors('file');
+    }
+
+    /** @test */
+    public function missing_document_placeholders_do_not_count_toward_completeness(): void
+    {
+        $user = $this->userWithPassword('siswa', 'completeness@siswa.test');
+        $student = $this->studentFor($user);
+
+        $type = DocumentType::create([
+            'name' => 'Akta Kelahiran',
+            'label' => 'Akta Kelahiran',
+            'slug' => 'akta-completeness',
+            'max_size_kb' => 2048,
+            'is_required' => true,
+        ]);
+
+        app(\App\Services\DocumentService::class)->seedPlaceholders($student->registration);
+
+        $scoreBefore = app(\App\Services\CompletenessService::class)->compute($student, $student->registration);
+        $this->assertLessThan(30, $scoreBefore, 'Missing document placeholders must not grant the 30% document score.');
+
+        $this->actingAs($user)
+            ->post(route('siswa.documents.upload', $type->id), [
+                'file' => UploadedFile::fake()->create('akta.pdf', 100, 'application/pdf'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $scoreAfter = app(\App\Services\CompletenessService::class)->compute($student->fresh(), $student->registration->fresh());
+        $this->assertGreaterThan($scoreBefore, $scoreAfter);
+    }
+
+    /** @test */
     public function the_wizard_review_page_does_not_wrap_the_upload_forms(): void
     {
         $user = $this->userWithPassword('siswa', 'nested@siswa.test');

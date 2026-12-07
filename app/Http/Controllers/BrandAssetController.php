@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PublicStorageService;
 use App\Services\SettingsService;
 use App\Models\Setting;
-use Aws\S3\S3Client;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -48,7 +48,10 @@ class BrandAssetController extends Controller
         'branding.login_logo',
     ];
 
-    public function __construct(private readonly SettingsService $settings) {}
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly PublicStorageService $publicStorage,
+    ) {}
 
     public function show(Request $request, string $asset): StreamedResponse
     {
@@ -79,14 +82,7 @@ class BrandAssetController extends Controller
 
         $disk = \Illuminate\Support\Facades\Storage::disk('public');
 
-        try {
-            $exists = $disk->exists($path);
-        } catch (\Throwable $e) {
-            report($e);
-            $exists = false;
-        }
-
-        abort_unless($exists, 404);
+        abort_unless($this->publicStorage->exists((string) $path, $disk), 404);
 
         /*
          * A brand upload is validated to be a real image by BrandService, but
@@ -108,7 +104,7 @@ class BrandAssetController extends Controller
         };
 
         try {
-            $stream = $this->readStream($path, $disk);
+            $stream = $this->publicStorage->readStream((string) $path, $disk);
         } catch (\Throwable $e) {
             report($e);
             $stream = false;
@@ -133,40 +129,5 @@ class BrandAssetController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline',
         ]);
-    }
-
-    /**
-     * Flysystem's S3 readStream path is not reliable on the Wasmer volume
-     * endpoint even though HEAD/PUT work. Use the AWS client directly for the
-     * two public brand files while keeping local development on Flysystem.
-     */
-    private function readStream(string $path, mixed $disk): mixed
-    {
-        $config = config('filesystems.disks.public', []);
-
-        if (($config['driver'] ?? null) !== 's3') {
-            return $disk->readStream($path);
-        }
-
-        $client = new S3Client([
-            'version' => 'latest',
-            'region' => $config['region'] ?? 'us-east-1',
-            'endpoint' => $config['endpoint'] ?? null,
-            'use_path_style_endpoint' => (bool) ($config['use_path_style_endpoint'] ?? false),
-            'credentials' => [
-                'key' => $config['key'] ?? null,
-                'secret' => $config['secret'] ?? null,
-            ],
-            'http' => [
-                'verify' => $config['http']['verify'] ?? true,
-            ],
-        ]);
-
-        $object = $client->getObject([
-            'Bucket' => $config['bucket'],
-            'Key' => $path,
-        ]);
-
-        return $object['Body']->detach();
     }
 }

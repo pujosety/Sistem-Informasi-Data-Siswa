@@ -8,6 +8,7 @@ use App\Models\Registration;
 use App\Models\Verification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class DocumentService
 {
@@ -22,11 +23,17 @@ class DocumentService
 
         $existing = $registration->documents()->where('document_type_id', $type->id)->first();
 
-        if ($existing) {
-            Storage::disk('public')->delete($existing->path);
+        $path = $file->store($directory, 'public');
+
+        if (! is_string($path) || $path === '') {
+            throw ValidationException::withMessages([
+                'file' => 'Berkas gagal disimpan ke penyimpanan. Silakan coba lagi.',
+            ]);
         }
 
-        $path = $file->store($directory, 'public');
+        if ($existing && filled($existing->path) && $existing->path !== $path) {
+            Storage::disk('public')->delete($existing->path);
+        }
 
         $document = Document::updateOrCreate(
             [
@@ -54,7 +61,10 @@ class DocumentService
 
     public function delete(Document $document): void
     {
-        Storage::disk('public')->delete($document->path);
+        if (filled($document->path)) {
+            Storage::disk('public')->delete($document->path);
+        }
+
         $document->delete();
     }
 
